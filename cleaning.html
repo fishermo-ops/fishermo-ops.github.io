@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>清洗核账 · OrderOps</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f8f6;color:#172e2a;font:16px/1.65 "Segoe UI","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}header{background:#fff;border-bottom:1px solid #dee6e1}main,nav{width:min(1024px,92%);margin:auto}nav,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}nav{height:66px}nav b{font-size:21px;letter-spacing:-.5px}main{padding:38px 0}a{color:#12563e;text-decoration:none;font-weight:600;font-size:15px}a:hover{text-decoration:underline}
+h1,h2,p{margin:0}h1{text-wrap:balance;font-size:clamp(25px,3vw,36px);line-height:1.35;margin:5px 0 10px;letter-spacing:-.6px}h2{font-size:20px}small,footer{font-size:14px;color:#536b63}.top{margin-bottom:26px}.down{background:#15573f;color:white;padding:10px 18px;border-radius:8px;display:inline-block}article,section{background:white;border:1px solid #d9e5dd;border-radius:14px;overflow:hidden}section{padding:20px 24px;margin-top:18px}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);background:#e9f0eb}button{font:inherit;cursor:pointer;border:0;border-bottom:3px solid transparent;font-weight:500;padding:15px 6px;color:#405b52;background:transparent}button[aria-pressed=true]{color:#12563e;border-color:#12563e;background:#fff;font-weight:650}button:hover{color:#0e4b35;background:#f7fbf8}button:focus-visible,a:focus-visible{outline:3px solid #3687c7;outline-offset:-3px}
+.content{display:grid;grid-template-columns:1.35fr 1fr;gap:34px;padding:26px}.ledger{display:flex;flex-direction:column;gap:13px;min-width:0}.ledger>div{background:linear-gradient(90deg,#e8f3ed var(--q),#f4f6f5 var(--q));padding:11px 15px;border-radius:5px;display:flex;align-items:center;justify-content:space-between;gap:10px}.ledger b{font-size:19px}.ledger .net{background:#15573f;color:white}.ledger .wait{background:#fff4e8;color:#833806}
+.note{border-left:1px solid #e1e8e4;padding-left:28px}p{margin-top:9px}#impact{margin-top:15px;background:#f3f7f6;padding:13px;border-radius:8px;color:#1c503e}.compare{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}.compare>div{padding:14px 16px;border-radius:8px;background:#f9f3eb;color:#854015}.compare>div+div{background:#eaf4ed;color:#15573f}.compare b{display:block;font-size:19px}.compare span{font-size:14px}
+footer{margin:20px 0;line-height:1.8}summary{cursor:pointer;font-weight:600}li{margin:6px 0}
+@media(max-width:700px){main{padding-top:20px}.content{display:block;padding:15px}.note{border:0;padding:18px 0 3px}button{font-size:14px}.compare{grid-template-columns:1fr;gap:8px}section{padding:16px}.ledger>div{padding:8px 12px}.ledger b,.compare b{font-size:17px}.top{margin-bottom:15px}nav{height:55px}.down{font-size:14px;padding:7px 13px}}
+</style></head><body>
+<header><nav><b>OrderOps</b><a href="./#merchant">经营概览</a></nav></header>
+<main><div class="row top"><div><small>槟城模拟店 · 马来西亚林吉特 MYR</small><h1>9 行订单，为何只算 2 单收入？</h1><p>切换导入阶段，查看每次修正对收入和贡献的影响。</p></div>
+<a class="down" href="OrderOps-MYR.zip" download>下载 9 张练习表</a></div>
+<article>
+<div class="tabs" role="group" aria-label="导入阶段"><button aria-pressed="true">首次导入</button><button aria-pressed="false">补齐成本</button><button aria-pressed="false">修正日期</button></div>
+<div class="content" aria-live="polite">
+<div class="ledger">
+<div style="--q:100%">原表 MYR 金额合计<b>660</b></div><div id="valid">有效订单金额<b></b></div><div id="sales">确认收入<b></b></div><div id="net" class="net">扣除退款后净收入<b></b></div><div id="profit">投放后贡献<b></b></div>
+</div>
+<div class="note"><small id="step"></small><h2 id="story"></h2><p id="why"></p><p id="impact"></p></div>
+</div></article>
+<section><h2>一笔 120 的订单，怎样被算成 960？</h2>
+<p>订单 MY-101 有两行商品、两个包裹、两次部分退款。直接把三张明细表按订单号拼在一起，会形成 2 × 2 × 2 共 8 行，每行都带着同一个订单金额。</p>
+<div class="compare"><div><span>直接拼表后求和</span><b>成交 960　退款 120</b></div><div><span>各表先汇总到订单再核账</span><b>成交 120　退款 30</b></div></div>
+</section>
+<section><details><summary>在完整版复算这笔账</summary><ol><li>下载练习表并解压。新建独立店铺，币种选 MYR，时区选 Asia/Kuala_Lumpur，时间范围覆盖 2026 年 12 月 14 日。</li><li>在「导入清洗」按编号导入 01 至 07，打开清洗记录核对重复行和失败原因。订单表还有一笔 USD 30，因币种不符单独拦截，从未加进 660。</li><li>将 08 作为订单明细、09 作为订单分别补导。再导入一遍 01 至 07，账面收入和贡献应保持不变。</li><li>在看板助手询问「本期清洗拦下哪些错误？」并查看批次。历史错行会保留，已补齐的订单和成本不再计为当前缺口。</li></ol></details></section>
+<footer>这是合成练习数据。各阶段金额来自 Python 服务的实际导入结果，此页回放已核验的结果。投放后贡献只扣除了报表内的商品、运费、平台费用和广告费，尚未计入人力、税费和房租。</footer>
+</main><script>
+const checks=[{"orders": 5, "paid_orders": 2, "revenue": 200.0, "refunds": 30.0, "net_revenue": 170.0, "profit": null, "tables": 7, "batches": 7, "unmatched": 2, "missing_cost": 1, "duplicates": 1, "stale": 1, "errors": 2}, {"orders": 5, "paid_orders": 2, "revenue": 200.0, "refunds": 30.0, "net_revenue": 170.0, "profit": 60.0, "tables": 7, "batches": 8, "unmatched": 2, "missing_cost": 0, "duplicates": 1, "stale": 1, "errors": 2}, {"orders": 6, "paid_orders": 3, "revenue": 240.0, "refunds": 30.0, "net_revenue": 210.0, "profit": 78.0, "tables": 7, "batches": 9, "unmatched": 0, "missing_cost": 0, "duplicates": 1, "stale": 1, "errors": 2}];
+const states=[
+['先排除重复，再看能否确认收入','重复行和旧版本各扣 120，错误日期暂缓 40，余额 380。拒收 70、货到付款未签收 60、取消 50 均未计入。确认收入 200，扣除已完成退款 30。','一笔订单缺成本，暂不显示贡献。两条明细尚未匹配到有效主单。'],
+['补上帆布包成本 32','MY-102 的成本有了依据。收入保持不变。净收入 170 减商品成本 82、运费 11、平台费 7 和广告费 10。','现在能核算 60 的贡献。未匹配的商品明细和包裹还在等订单日期修正。'],
+['找回被错误日期挡住的订单','核对原表后修正 MY-106 的下单日期。增加收入 40，同时计入商品、运费和平台费共 22，贡献增加 18。','商品和包裹已关联。重传最初七张表，净收入仍为 210，投放后贡献仍为 78。']
+];
+const buttons=Array.from(document.querySelectorAll('button'));
+function setStep(index){
+ const x=checks[index]; buttons.forEach((b,i)=>b.setAttribute('aria-pressed',i===index?'true':'false'));
+ for(const [id,v] of Object.entries({valid:x.revenue+180,sales:x.revenue,net:x.net_revenue,profit:x.profit})){
+  const el=document.getElementById(id);el.style.setProperty('--q',(100*(v||0)/660)+'%');
+  el.querySelector('b').textContent=v==null?'缺成本':v;el.classList.toggle('wait',v==null);
+ }
+ document.querySelector('#step').textContent=x.orders+' 笔有效订单 · '+x.paid_orders+' 笔计入收入';
+ ['story','why','impact'].forEach((key,i)=>document.getElementById(key).textContent=states[index][i]);
+}
+buttons.forEach((b,i)=>b.onclick=()=>setStep(i));setStep(0)
+</script></body></html>
