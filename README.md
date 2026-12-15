@@ -1,6 +1,6 @@
 # OrderOps · 经营看板与订单核对
 
-[打开网站](https://moxianyu6975-cpu.github.io/) · [查看清洗案例](https://moxianyu6975-cpu.github.io/cleaning.html) · [下载练习报表](https://moxianyu6975-cpu.github.io/OrderOps-MYR.zip)
+[打开网站](https://fishermo-ops.github.io/) · [查看清洗案例](https://fishermo-ops.github.io/cleaning.html) · [下载练习报表](https://fishermo-ops.github.io/OrderOps-MYR.zip)
 
 一张订单表有 9 行，为什么只有 2 单计入收入？OrderOps 可以逐行查看判断依据，补入成本或更正日期后重新计算看板。网页在浏览器中运行，无需注册或设置模型密钥。
 
