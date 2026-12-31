@@ -193,7 +193,7 @@ window.Finance = (() => {
    video.addEventListener('error',fallback);
    video.addEventListener('playing',()=>{message.hidden=true});
    play.onclick=()=>{
-     if(!video.hasAttribute('src')||video.error)video.src='./orderops-demo.mp4?v=store2';
+     if(!video.hasAttribute('src')||video.error)video.src='./orderops-demo.mp4?v=lite1';
      setPlayer(true);
      message.textContent=t('正在加载视频…','Loading tour…');message.hidden=false;
      video.focus({preventScroll:true});
@@ -224,7 +224,7 @@ window.Finance = (() => {
        <div class="screen">
          <video controls playsinline preload="none" hidden tabindex="0" aria-label="${t('印尼百货店操作实录','Indonesia General Store walkthrough')}"></video>
          <button type="button" class="playTour" aria-label="${t('播放看板实录，41 秒','Play dashboard tour, 41 seconds')}">
-           <img src="./orderops-cover.jpg?v=store2" width="2432" height="1340" alt="${t('印尼百货店的收入、费用与经营趋势','Indonesia General Store sales, costs and trends')}" fetchpriority="high">
+           <img src="./orderops-cover.webp?v=lite1" width="1600" height="882" alt="${t('印尼百货店的收入、费用与经营趋势','Indonesia General Store sales, costs and trends')}" fetchpriority="high">
            <span class="playIcon"><svg aria-hidden="true" viewBox="0 0 28 28"><path d="M8 4.5Q8 2.8 9.6 3.7L25 13Q26.6 14 25 15L9.6 24.3Q8 25.2 8 23.5Z" fill="currentColor"/></svg></span>
            <span class="length">0:41</span>
          </button>
