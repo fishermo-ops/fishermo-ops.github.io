@@ -100,7 +100,8 @@ window.Finance = (() => {
    }).join('');
    return `<div class="bridge">${rows}</div>`;
  }
- function setupTour(host){
+ let warmedTour=false;
+ function setupTour(host,initial=true){
    const video=host.querySelector('.screen video'),play=host.querySelector('.playTour');
    const message=host.querySelector('.tourStatus');
    const player=host.querySelector('.tour'),bar=host.querySelector('.videoControls');
@@ -108,14 +109,86 @@ window.Finance = (() => {
    const clock=bar.querySelector('time'),heading=host.querySelector('.tourBar'),caption=host.querySelector('.tourCaption');
    const stamp=seconds=>Math.floor(seconds/60)+':'+String(Math.floor(seconds%60)).padStart(2,'0');
    const native=!player.requestFullscreen&&!video.webkitEnterFullscreen;
-   function setPlayer(active){
-     video.hidden=!active;play.hidden=active;
-     bar.hidden=!active||native;heading.hidden=active&&!native;
-     video.controls=native;caption.hidden=!active||native;
-     // The standalone MP4 reserves a caption strip. Custom controls use one
-     // reflowable translation in its place. Native playback keeps the MP4 intact.
-     player.classList.toggle('synced',active&&!native);
+   const src='./orderops-demo.mp4?v=lite1';
+   const tools=player.querySelector('.tourTools'),cancel=tools.querySelector('.cancelTour'),retry=tools.querySelector('.retryTour');
+   const events=new AbortController(),{signal}=events;
+   let state='idle',slow,timeout,frame,warmTimer,warm,painted=false,started=false;
+   // Warm a bounded, cacheable prefix only after the cover has loaded. Even
+   // preload=metadata may fetch an entire fast-start movie on a fast link.
+   const cover=play.querySelector('img');
+   function stopWarm(){
+     clearTimeout(warmTimer);
+     warm?.abort();
    }
+   function prepare(){
+     const net=navigator.connection;
+     if(!initial||warmedTour||net?.saveData||/2g/.test(net?.effectiveType)||!/^https?:$/.test(location.protocol))return;
+     warmTimer=setTimeout(async()=>{
+       if(signal.aborted||state!=='idle'||document.hidden||!host.isConnected)return;
+       warmedTour=true;
+       warm=new AbortController();
+       const limit=setTimeout(()=>warm.abort(),4000);
+       try{
+         const res=await fetch(src,{mode:'same-origin',priority:'low',headers:{Range:'bytes=0-98303'},signal:warm.signal});
+         if(res.status===206&&res.headers.get('Content-Range')==='bytes 0-98303/4434595')await res.arrayBuffer();
+         else warm.abort();
+       }catch{}finally{clearTimeout(limit)}
+     },650);
+   }
+   if(cover.complete)prepare();else cover.addEventListener('load',prepare,{once:true,signal});
+   function clearWait(){
+     clearTimeout(slow);clearTimeout(timeout);
+     tools.hidden=true;message.textContent='';
+   }
+   function showMessage(text,waiting=false){
+     tools.hidden=false;message.textContent=text;
+     retry.hidden=waiting;cancel.hidden=!waiting;
+   }
+   function watch(){
+     clearWait();
+     showMessage(t('正在准备视频…','Preparing video…'),true);
+     slow=setTimeout(()=>{
+       message.textContent=t('视频加载较慢…','Still loading…');
+       retry.hidden=false;
+     },3000);
+     timeout=setTimeout(()=>reset(t('视频加载超时。','The video timed out.')),15000);
+   }
+   function stop(){
+     events.abort();stopWarm();clearWait();
+     if(frame!=null)video.cancelVideoFrameCallback?.(frame);
+     if(video.hasAttribute('src')){
+       video.pause();video.removeAttribute('src');video.load();
+     }
+   }
+   host.stopTour=stop;
+   function reset(reason='',restart=false){
+     if(signal.aborted||!host.isConnected)return;
+     const focus=player.contains(document.activeElement);
+     stop();
+     if(document.fullscreenElement===player)document.exitFullscreen().catch(()=>{});
+     // A fresh element isolates the next attempt from queued events and promises.
+     video.hidden=true;video.replaceWith(video.cloneNode(false));
+     player.classList.remove('synced','pending');
+     bar.hidden=caption.hidden=true;heading.hidden=false;
+     play.hidden=play.disabled=false;
+     setupTour(host,false);
+     if(restart){play.click();return}
+     if(reason)showMessage(reason);
+     if(focus)play.focus({preventScroll:true});
+   }
+   function fallback(){
+     reset(t('视频暂时无法播放。','Video unavailable.'));
+   }
+   function reveal(){
+     if(signal.aborted||state!=='loading'||!painted||!started||video.readyState<2||!host.isConnected)return;
+     const focus=player.contains(document.activeElement);
+     state='playing';clearWait();
+     player.classList.remove('pending');
+     play.hidden=true;bar.hidden=caption.hidden=native;heading.hidden=!native;
+     update();
+     if(focus)video.focus({preventScroll:true});
+   }
+
    function update(){
      const length=video.duration||41;
      const active=cues.findLast(([start])=>video.currentTime>=start);
@@ -130,16 +203,28 @@ window.Finance = (() => {
      seek.setAttribute('aria-valuetext',clock.textContent);
      toggle.textContent=video.ended?t('重播','Replay'):video.paused?t('播放','Play'):t('暂停','Pause');
    }
+   let playRequest=0;
+   function requestPlay(){
+     const id=++playRequest;
+     video.play().catch(error=>{
+       // A pause during an unbuffered seek interrupts play(). Media errors
+       // still arrive through the video element's error listener.
+       if(signal.aborted||id!==playRequest||error.name==='AbortError')return;
+       fallback();
+     });
+   }
    function switchPlayback(){
-     if(video.paused)video.play().catch(fallback);
-     else video.pause();
+     if(signal.aborted||state!=='playing')return;
+     if(video.paused)requestPlay();
+     else{playRequest++;video.pause()}
    }
    function full(){
      if(document.fullscreenElement===player)return document.exitFullscreen();
      if(!player.requestFullscreen)return video.webkitEnterFullscreen();
      player.requestFullscreen().catch(()=>{
-       message.textContent=t('浏览器未允许全屏，可继续在页面内观看。','Full screen unavailable. Continue watching here.');
-       message.hidden=false;
+       if(signal.aborted)return;
+       showMessage(t('浏览器未允许全屏，可继续在页面内观看。','Full screen unavailable. Continue watching here.'));
+       retry.hidden=true;
      });
    }
    player.onfullscreenchange=()=>{
@@ -149,7 +234,7 @@ window.Finance = (() => {
    seek.oninput=()=>{if(video.readyState>=1)video.currentTime=Number(seek.value)};
    expand.onclick=full;
    if(!native){
-     video.onclick=switchPlayback;
+     video.onclick=e=>{if(e.detail<2&&state==='playing')switchPlayback()};
      video.onkeydown=e=>{
        if(![' ','Enter','ArrowLeft','ArrowRight','f','F'].includes(e.key))return;
        e.preventDefault();
@@ -158,16 +243,7 @@ window.Finance = (() => {
        else if(video.readyState>=1)video.currentTime=Math.max(0,Math.min(video.duration,video.currentTime+(e.key==='ArrowLeft'?-5:5)));
      };
    }
-   for(const event of ['play','pause','ended','loadedmetadata','timeupdate','seeked'])video.addEventListener(event,update);
-   // Download the video only after an explicit gesture. Leave all data links independent.
-   function fallback(){
-     if(!host.isConnected)return;
-     if(document.fullscreenElement===player)document.exitFullscreen();
-     setPlayer(false);
-     play.focus({preventScroll:true});
-     message.textContent=t('视频暂时无法播放。可重试，或直接体验印尼百货店。','Video unavailable. Retry or visit Indonesia General Store.');
-     message.hidden=false;
-   }
+   for(const event of ['play','pause','ended','loadedmetadata','timeupdate','seeked'])video.addEventListener(event,update,{signal});
    const cues=[
      [0, "What’s left after 30 days of sales?", "这 30 天，扣完费用还剩多少？"],
      [3, "After refunds, net revenue is IDR 125,812,296.", "扣除已完成的退款，净收入为 125,812,296 IDR"],
@@ -190,15 +266,36 @@ window.Finance = (() => {
      });
      track.mode='hidden';
    }
-   video.addEventListener('error',fallback);
-   video.addEventListener('playing',()=>{message.hidden=true});
+   video.addEventListener('error',fallback,{signal});
+   video.addEventListener('playing',()=>{
+     if(state==='playing'){if(!video.paused&&video.readyState>=3)clearWait();return}
+     started=true;
+     if(!video.requestVideoFrameCallback){
+       // Older browsers need a paint after playing plus decoded video data.
+       requestAnimationFrame(()=>requestAnimationFrame(()=>{painted=true;reveal()}));
+     }else reveal();
+   },{signal});
+   video.addEventListener('waiting',()=>{
+     if(state==='playing'&&!video.paused&&video.readyState<3&&tools.hidden)watch();
+   },{signal});
+   video.addEventListener('pause',()=>{if(state==='playing'&&video.paused)clearWait()},{signal});
+   cancel.onclick=()=>reset();
+   retry.onclick=()=>reset('',true);
    play.onclick=()=>{
-     if(!video.hasAttribute('src')||video.error)video.src='./orderops-demo.mp4?v=lite1';
-     setPlayer(true);
-     message.textContent=t('正在加载视频…','Loading tour…');message.hidden=false;
-     video.focus({preventScroll:true});
-     video.play().catch(error=>{if(error.name!=='AbortError')fallback()});
+     if(state!=='idle'||signal.aborted)return;
+     state='loading';stopWarm();
+     // Decode behind the opaque cover. Neither play() nor loadedmetadata
+     // means the first frame has reached the compositor.
+     player.classList.toggle('synced',!native);
+     player.classList.add('pending');
+     watch();
+     if(document.activeElement===play)cancel.focus({preventScroll:true});
+     play.disabled=true;video.hidden=false;video.controls=native;
+     if(video.requestVideoFrameCallback)frame=video.requestVideoFrameCallback(()=>{painted=true;reveal()});
+     video.src=src;
+     requestPlay();
    };
+
  }
  function welcome(host,snapshot){
    const {orders,k,trend}=snapshot;
@@ -206,6 +303,7 @@ window.Finance = (() => {
    const ordersLabel=num=>en()?num+' orders':num+' 单';
    const amount=money(k.profit),margin=k.net_revenue>0?(100*k.profit/k.net_revenue).toFixed(2)+'%':'—';
    const link=(key,title,total,action)=>`<a href="#merchant/example/${key}"><span>${title}</span><b>${ordersLabel(total)}</b><em>${action} ${icon(9)}</em></a>`;
+   host.stopTour?.();
    host.lang=en()?'en':'zh-CN';
    host.innerHTML=`<div class="welcome">
     <div class="mast"><strong>${icon(2)}OrderOps</strong><nav>
@@ -237,7 +335,12 @@ window.Finance = (() => {
          <button type="button" class="expandTour">${t('全屏','Full screen')}</button>
        </div>
        <div class="tourBar"><strong>${icon(0)} ${t('看板实录','Dashboard tour')}</strong><span>${t('示例数据 · 从经营看板查到 ID-345','Sample data · Trace order ID-345')}</span></div>
-       <div class="tourStatus" role="status" hidden></div>
+       <div class="tourTools" hidden>
+         <span class="tourStatus" role="status" aria-live="polite"></span>
+         <button type="button" class="cancelTour">${t('取消','Cancel')}</button>
+         <button type="button" class="retryTour">${t('重试','Retry')}</button>
+         <a href="#merchant/example">${t('进入看板','Open dashboard')} ${icon(9)}</a>
+       </div>
      </section>
      </div>
      <div class="preview">

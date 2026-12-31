@@ -110,7 +110,18 @@ ops-welcome:lang(en) .welcome h1{font-size:clamp(28px,3.2vw,45px)}
 .welcome .tourBar{border-top:1px solid #dce8e1;justify-content:space-between;padding:12px 17px}
 .welcome .tourBar strong{color:#006b54;font-size:15px}
 .welcome .tourBar span,.welcome .tourStatus{font-size:13px;color:#465e57}
-.welcome .tourStatus{padding:0 17px 13px;color:#8b450f}
+.welcome .tourTools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-height:52px;border-top:1px solid #dce8e1;padding:9px 13px;font-size:13px}
+.welcome .tourStatus{flex:1 1 112px;color:#34564d}
+.welcome .tourTools button,.welcome .tourTools a{font-size:13px;font-weight:600;padding:5px 10px;color:#00644f}
+.welcome .tourTools a{gap:3px;padding-inline:3px}
+.welcome .tourTools a svg{width:15px;height:15px}
+.welcome .tour.pending .tourBar{display:none}
+.welcome .tour.pending .playTour{cursor:progress;opacity:1}
+.welcome .tour.pending .playIcon{pointer-events:none;box-shadow:0 2px 10px #163d3636;background:#ffffffed;width:46px;transform:translate(-50%,-50%);border:0}
+.welcome .tour.pending .playIcon svg{display:none}
+.welcome .tour.pending .playIcon::before{content:"";width:22px;height:22px;border-radius:50%;border:3px solid #cfe5dc;border-top-color:#00684f;animation:tourSpin .9s linear infinite}
+@keyframes tourSpin{to{transform:rotate(1turn)}}
+@media(prefers-reduced-motion:reduce){.welcome .tour.pending .playIcon::before{animation:none}}
 .welcome .preview{align-items:start;padding-bottom:25px}
 .welcome .example{box-shadow:none;padding:18px 23px;border-radius:14px}
 .welcome .heading{padding-bottom:10px;font-size:16px}

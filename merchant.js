@@ -13,8 +13,11 @@ function sampleBook(){
   demoLedger=OpsLedger.build(tables,{currency:'IDR'});
   return demoLedger;
 }
+// Start the cover while the home screen is being assembled, before the player competes for bandwidth.
+if(!location.hash||location.hash==='#home')new Image().src='./orderops-cover.webp?v=lite1';
 customElements.define('ops-welcome',class extends HTMLElement {
  connectedCallback(){Finance.welcome(this,sampleBook())}
+ disconnectedCallback(){this.stopTour?.()}
 });
 const blank=()=>({name:'我的资料',currency:'CNY',orders:[],stock:[],ads:[],trend:[],k:{},documents:[],availability:{},errors:[],warnings:[]});
 const desk={mine:null,active:'mine',period:0,archive:null,persist:false,threads:{sample:[],mine:[]},flash:''};
